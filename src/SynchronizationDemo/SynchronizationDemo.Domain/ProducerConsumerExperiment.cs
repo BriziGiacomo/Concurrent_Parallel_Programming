@@ -1,8 +1,12 @@
+using System.Runtime.CompilerServices;
+
 public class ProducerConsumerExperiment
 {
     private const int BufferSize=4;//grandezza della tavola con i piatti
     private const int NProducers=2;
     private const int NConsumers=6;
+    private const int NumeroRichieste=20;
+    private const int stopExecution=-1;//
 
     public void Run()
     {
@@ -18,45 +22,22 @@ public class ProducerConsumerExperiment
         Thread[] consumers = new Thread[NConsumers];
 
         int nextId=0;
+        int artiicoliProdotti=0;
+        int articoliConsumati=0;
 
-        void ConsumeSomeProduct(int id)
-        {
-            //Finchè il thread non viene fermato o killato(scala-muro, fullbox, finestrella pump head-shot,full-max, + griddy commemorativo)
-            while(true)
-            {
-                elementiDisponibili.Wait();
-               
-            }
-        }
-
-        void ProduceSomeProduct(int id)
-        {
-            //Finchè il thread non viene fermato o killato(scala-muro, fullbox, finestrella pump head-shot,full-max, + griddy commemorativo)
-            while(true)
-            {
-                int foodItem= Interlocked.Increment(ref nextId);
-
-                spaziDisponibili.Wait();
-                try{
-                    accessoTavola.Wait();
-                    buffer.Enqueue(foodItem);
-                    Console.WriteLine($"ProducerId: {id} produced foodItem: {foodItem}, BufferCount: {buffer.Count}");
-                    accessoTavola.Release();
-                }
-                catch
-                {
-                    spaziDisponibili.Release();
-                }
-
-                elementiDisponibili.Release();
-                Thread.Sleep(Random.Shared.Next(100, 250));
-            }
-        }
-
+        
         for(int i=0; i<NConsumers; i++)
         {
             int id=i+1;
-            consumers[i]=new Thread(()=> ConsumeSomeProduct(i));
+            consumers[i]=new Thread(()=> ConsumeSomeProduct(
+                id,
+                buffer,
+                spaziDisponibili,
+                elementiDisponibili,
+                accessoTavola,
+                ref nextId,
+                ref articoliConsumati
+                ));
 
             consumers[i].Start();
         }
@@ -64,21 +45,122 @@ public class ProducerConsumerExperiment
         for(int i=0; i<NProducers; i++)
         {
             int id=i+1;
-            producers[i]=new Thread(()=> ProduceSomeProduct(i));
+            producers[i]=new Thread(()=> ProduceSomeProduct(
+                id,
+                buffer,
+                spaziDisponibili,
+                elementiDisponibili,
+                accessoTavola,
+                ref nextId,
+                ref artiicoliProdotti
+                ));
 
             producers[i].Start();
         }
 
 
-        foreach (Thread consumatore in producers)
+        foreach(Thread produttore in producers)
+        {
+            produttore.Join();
+        }
+
+        for(int i=0; i<NConsumers; i++)
+        {
+            spaziDisponibili.Wait();
+
+            accessoTavola.Wait();
+
+            try
+            {
+                buffer.Enqueue(stopExecution);
+                Console.WriteLine("MAIN THREAD: ho inserito una guardioa/sentinella.");
+            }
+            finally
+            {
+                accessoTavola.Release();
+            }
+            elementiDisponibili.Release();
+        }
+
+        foreach(Thread consumatore in consumers)
         {
             consumatore.Join();
         }
 
-        foreach (Thread produttore in consumers)
-        {
-            produttore.Join();
-        }
+
+        Console.WriteLine("RISULTATI FINALI: \n");
+        Console.WriteLine($"Articoli prodotti: {artiicoliProdotti}");
+        Console.WriteLine($"Articoli consumati: {articoliConsumati}");
+
     }   
 
+    void ConsumeSomeProduct(int id, Queue<int> buffer, SemaphoreSlim spaziDisponibili, SemaphoreSlim elementiDisponibili, SemaphoreSlim accessoTavola, ref int nextId, ref int articoliConsumati)
+    {
+        //voglio sempre consumare finchè il thread non viene fermato o killato
+        while(true)
+        { 
+
+            elementiDisponibili.Wait();
+            //Rendo esclusivo l'acesso alla tavola
+            accessoTavola.Wait();
+            int item;
+            //tentare di prelevare dalla tavola (coda) un elemento
+            try
+            {
+                item=buffer.Dequeue();
+                Console.WriteLine($"Consumato elemento: {item} dal consumerId: {id}");
+            }
+            finally
+            {
+                //rilscio l'accesso alla tavola dopo aver consumato
+                accessoTavola.Release();
+            }
+
+            spaziDisponibili.Release();
+            if (item == stopExecution)
+            {
+                Console.WriteLine($"ConsumerId: {id}, termino.");
+                return;
+            }
+            Thread.Sleep(Random.Shared.Next(100, 250));
+            Interlocked.Increment(ref articoliConsumati);
+
+        }
+    }
+
+    void ProduceSomeProduct(int id, Queue<int> buffer, SemaphoreSlim spaziDisponibili, SemaphoreSlim elementiDisponibili, SemaphoreSlim accessoTavola, ref int nextId, ref int articoliProdotti)
+    {
+        //Finchè il thread non viene fermato o killato
+        while(true)
+        {
+            int foodItem= Interlocked.Increment(ref nextId);
+
+            if(foodItem > NumeroRichieste)
+                break;
+
+            spaziDisponibili.Wait();
+            try{
+
+                try{
+                    accessoTavola.Wait();
+                    buffer.Enqueue(foodItem);
+                    Interlocked.Increment(ref nextId);
+                    Console.WriteLine($"ProducerId: {id} produced foodItem: {foodItem}");
+                    articoliProdotti++;
+                }   
+                finally
+                {
+                    accessoTavola.Release();
+                }
+            }
+            catch
+            {
+                spaziDisponibili.Release();
+            }
+
+            elementiDisponibili.Release();
+            Interlocked.Increment(ref articoliProdotti);
+            Thread.Sleep(Random.Shared.Next(100, 250));
+        }
+    }
 }       
