@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("SynchronizationDemo.Console")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+50d50a3dc6011b58f596bb7f7713ff914d75a190")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+926e0ca435f44ec9c4905e3de83d59398cc22e2b")]
 [assembly: System.Reflection.AssemblyProductAttribute("SynchronizationDemo.Console")]
 [assembly: System.Reflection.AssemblyTitleAttribute("SynchronizationDemo.Console")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
