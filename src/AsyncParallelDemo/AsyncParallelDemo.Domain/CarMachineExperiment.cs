@@ -9,7 +9,18 @@ public static class CarMachineExperiment
     private const int Frames = 36;
     private const int FrameDelayMilliseconds = 120;
     private const int PrimeSearchLimit = 6_000_000;
-    private const string Car = "  o_o\\";
+    private const string Car = "O_O\\";
+    private const string tnk = @"
+                      ____________________
+                     /                    \
+                    |                      |===================[#]
+         ___________|______________________|________
+        /                                           \
+       |  [o]   [o]   [o]   [o]   [o]   [o]   [o]    |
+       |_____________________________________________|
+        \___________________________________________/
+         (O)-(O)-(O)-(O)-(O)-(O)-(O)-(O)-(O)-(O)-(O)
+                                                            ";
 
     // Versione sincrona: il thread disegna l'auto e si blocca in Thread.Sleep a ogni fotogramma.
     // Solo dopo l'animazione esegue il conteggio CPU; i due lavori quindi non si sovrappongono.
